@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Card Front Playground</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./card-front-playground.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="toolbar">
+      <div class="toolbar-header">
+        <h1>Front card playground</h1>
+        <p>Prototype for live composition tuning.</p>
+      </div>
+
+      <section class="panel">
+        <h2>Card</h2>
+        <label>
+          <span>Card</span>
+          <select id="card-select"></select>
+        </label>
+      </section>
+
+      <section class="panel">
+        <h2>Style preset</h2>
+        <label>
+          <span>Preset</span>
+          <select id="preset-select">
+            <option value="balanced">Balanced</option>
+            <option value="collage">Collage</option>
+            <option value="editorial">Editorial</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="panel">
+        <h2>Global layout</h2>
+        <div class="controls-grid">
+          <label><span>Card padding</span><input id="pad" type="range" min="0.09" max="0.18" step="0.005" value="0.125" /><output for="pad"></output></label>
+          <label><span>Title size</span><input id="title-size" type="range" min="0.105" max="0.16" step="0.002" value="0.125" /><output for="title-size"></output></label>
+          <label><span>Meta row gap</span><input id="meta-gap" type="range" min="0.015" max="0.06" step="0.002" value="0.028" /><output for="meta-gap"></output></label>
+          <label><span>Gallery gap</span><input id="gallery-gap" type="range" min="0.015" max="0.08" step="0.002" value="0.04" /><output for="gallery-gap"></output></label>
+          <label><span>Caption size</span><input id="caption-size" type="range" min="0.052" max="0.08" step="0.002" value="0.064" /><output for="caption-size"></output></label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Metadata</h2>
+        <div class="controls-grid">
+          <label><span>Sticker size</span><input id="sticker-size" type="range" min="0.13" max="0.24" step="0.005" value="0.19" /><output for="sticker-size"></output></label>
+          <label><span>Tag size</span><input id="tag-size" type="range" min="0.05" max="0.075" step="0.001" value="0.06" /><output for="tag-size"></output></label>
+          <label><span>Tag gap</span><input id="tag-gap" type="range" min="0.015" max="0.05" step="0.002" value="0.03" /><output for="tag-gap"></output></label>
+          <label><span>Sticker gap</span><input id="sticker-gap" type="range" min="0.012" max="0.05" step="0.002" value="0.024" /><output for="sticker-gap"></output></label>
+        </div>
+      </section>
+
+      <section class="panel" id="stickers-panel">
+        <h2>Stickers</h2>
+        <div class="list" id="stickers-list"></div>
+      </section>
+
+      <section class="panel" id="tags-panel">
+        <div class="panel-row">
+          <h2>Tags</h2>
+          <button type="button" id="add-tag">Add tag</button>
+        </div>
+        <div class="list" id="tags-list"></div>
+      </section>
+
+      <section class="panel" id="captions-panel">
+        <h2>Captions</h2>
+        <div class="list" id="captions-list"></div>
+      </section>
+
+      <details class="panel state-panel">
+        <summary class="panel-row">
+          <h2>State</h2>
+          <span class="summary-hint">expand</span>
+        </summary>
+        <div class="panel-row state-actions">
+          <span>Current settings snapshot</span>
+          <button type="button" id="copy-state">Copy JSON</button>
+        </div>
+        <pre id="state-output"></pre>
+      </details>
+    </aside>
+
+    <main class="stage">
+      <div class="preview-header">
+        <div>
+          <strong>Live preview</strong>
+          <p>Choose any served card front, or load one directly by URL.</p>
+        </div>
+        <div class="preview-actions">
+          <div class="side-switcher" role="tablist" aria-label="Card side">
+            <button type="button" id="front-view-btn" class="side-btn" data-side="front">Front</button>
+            <button type="button" id="back-view-btn" class="side-btn" data-side="back">Back</button>
+          </div>
+          <div class="view-switcher" role="tablist" aria-label="Preview mode">
+            <button type="button" id="screen-view-btn" class="mode-btn" data-mode="screen">Screen</button>
+            <button type="button" id="print-mode-btn" class="mode-btn" data-mode="print">Print Mode</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="side-warning" class="side-warning" hidden></div>
+      <div id="print-mode-note" class="print-mode-note" hidden>
+        Print Mode shows both sides together on one sheet-sized preview so they are easy to print together.
+      </div>
+
+      <div class="preview-card-area">
+        <div id="preview-loading" class="preview-loading" hidden>Loading card…</div>
+        <div id="screen-zoom-controls" class="screen-zoom-controls" hidden>
+          <div class="zoom-button-column">
+            <button type="button" id="zoom-out-btn" class="zoom-btn" aria-label="Zoom out by 10 percent">−10</button>
+            <button type="button" id="zoom-out-large-btn" class="zoom-btn" aria-label="Zoom out by 50 percent">−50</button>
+            <button type="button" id="zoom-out-hundred-btn" class="zoom-btn" aria-label="Zoom out by 100 percent">−100</button>
+          </div>
+          <div class="zoom-readout">
+            <span class="zoom-readout-label">Zoom</span>
+            <div id="zoom-level" aria-live="polite">100%</div>
+          </div>
+          <div class="zoom-button-column">
+            <button type="button" id="zoom-in-btn" class="zoom-btn" aria-label="Zoom in by 10 percent">+10</button>
+            <button type="button" id="zoom-in-large-btn" class="zoom-btn" aria-label="Zoom in by 50 percent">+50</button>
+            <button type="button" id="zoom-in-hundred-btn" class="zoom-btn" aria-label="Zoom in by 100 percent">+100</button>
+          </div>
+        </div>
+        <div id="screen-preview-shell" class="screen-preview-shell">
+          <iframe id="card-frame" title="Card front preview"></iframe>
+        </div>
+
+        <div id="print-sheet" class="print-sheet" hidden>
+          <div class="print-sheet-page">
+            <section class="print-card-slot">
+              <div class="print-card-label">Front</div>
+              <iframe id="print-front-frame" class="print-card-frame" title="Card front print preview"></iframe>
+              <div id="print-front-placeholder" class="print-card-placeholder" hidden>Front card not available.</div>
+            </section>
+
+            <section class="print-card-slot">
+              <div class="print-card-label">Back</div>
+              <iframe id="print-back-frame" class="print-card-frame" title="Card back print preview"></iframe>
+              <div id="print-back-placeholder" class="print-card-placeholder" hidden>Back card not available.</div>
+            </section>
+          </div>
+
+          <div class="print-sheet-actions">
+            <button type="button" id="print-sheet-btn" class="print-btn" hidden>Print</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="toolbar image-toolbar">
+      <div class="toolbar-header">
+        <h1>Images</h1>
+        <p>Image-group controls beside the live card.</p>
+      </div>
+
+      <section class="panel image-panel">
+        <div id="image-controls-list" class="controls-grid two-col-panels"></div>
+      </section>
+    </aside>
+  </div>
+
+  <script src="./card-front-playground.js"></script>
+</body>
+</html>

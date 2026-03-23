@@ -1,0 +1,88 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title cards-stickers-playground - C4 Architecture
+
+Person(author, "Card author", "Designs, tunes, previews, and prints cards locally")
+System_Ext(browser, "Web browser", "Hosts the playground UI and card previews")
+System_Ext(chromium, "Playwright / Chromium", "Used by smoke tests and visual lint scripts")
+
+System_Boundary(repo, "cards-stickers-playground repo") {
+  System(playground, "Cards playground system", "Local authoring and preview environment for poker-sized card fronts and backs")
+}
+
+Rel(author, browser, "Uses")
+Rel(browser, playground, "Loads and interacts with", "HTTP")
+Rel(chromium, playground, "Exercises and validates", "HTTP")
+
+SHOW_LEGEND()
+newpage
+
+LAYOUT_WITH_LEGEND()
+
+title cards-stickers-playground - Container Diagram
+
+Person(author2, "Card author")
+System_Ext(browser2, "Web browser", "Runs the playground UI")
+System_Ext(playwright2, "Playwright / Chromium", "Runs smoke tests and visual linting")
+
+System_Boundary(repo2, "cards-stickers-playground repo") {
+  Container(server, "Local card server", "Node.js", "scripts/card-front-playground-server.mjs. Scans cards, builds a manifest, serves playground routes, card HTML, and static assets.")
+  Container(ui, "Playground UI", "HTML / CSS / JavaScript", "scripts/card-front-playground.html + card-front-playground.js + card-front-playground.css. Lets authors select cards, preview front/back, enter print mode, edit live controls, and inspect JSON state.")
+  ContainerDb(cards, "Card source files", "HTML / CSS / images", "cards/<slug>/card-front.html, card-back.html, card CSS, images, SVGs")
+  Container(qa, "Automation and verification scripts", "Node.js + Playwright + Python", "Smoke tests, layout checks, and visual linting in scripts/*.mjs and scripts/verify-card-front-fit.py")
+}
+
+Rel(author2, browser2, "Uses")
+Rel(browser2, ui, "Renders")
+Rel(ui, server, "Requests manifest, playground shell, card routes, and assets", "HTTP")
+Rel(server, cards, "Reads directories and files")
+Rel(playwright2, qa, "Runs")
+Rel(qa, server, "Starts and exercises", "HTTP")
+Rel(qa, cards, "Validates local card files directly")
+
+SHOW_LEGEND()
+newpage
+
+LAYOUT_WITH_LEGEND()
+
+title cards-stickers-playground - Component Diagram
+
+Container_Boundary(ui_boundary, "Playground UI") {
+  Component(routeState, "Route and selection state", "card-front-playground.js", "Reads pathname/query, tracks selected slug, side, and preview mode, and keeps browser history in sync.")
+  Component(previewLoader, "Preview and print loader", "card-front-playground.js", "Loads front/back into iframe(s), manages loading indicators, print mode, zoom, frame resizing, and missing-side warnings.")
+  Component(hydrator, "Hydration and baseline extraction", "card-front-playground.js", "Waits for iframe assets, inspects the rendered DOM, detects image groups, and captures authored baseline values from the real card.")
+  Component(editLayer, "Dynamic control and edit layer", "card-front-playground.js", "Builds image, tag, sticker, and caption controls and applies user edits as deltas onto the live iframe DOM.")
+  Component(stateSnapshot, "State snapshot export", "card-front-playground.js", "Serializes the current card/control state to JSON and copies it to the clipboard.")
+}
+
+Container_Boundary(server_boundary, "Local card server") {
+  Component(router, "HTTP router", "card-front-playground-server.mjs", "Handles /, /api/cards, /<slug>, /<slug>/front, /<slug>/back, and /cards/* routes.")
+  Component(manifestBuilder, "Manifest builder", "buildManifest()", "Scans cards/ for directories with card-front.html and/or card-back.html and derives labels from the card title markup.")
+  Component(cardDocumentServer, "Card document server", "sendCardDocument()", "Serves card HTML and injects a <base href> so relative CSS and image assets resolve correctly.")
+  Component(staticFileServer, "Static asset server", "sendFile() + safeJoin()", "Serves JS, CSS, images, SVGs, and other card assets while preventing invalid path traversal.")
+}
+
+ContainerDb(cardFiles, "Card source files", "cards/<slug>/...")
+Container(qaScripts, "Automation and verification scripts", "test-playground.mjs, test-image-controls.mjs, visual-lint-cards.mjs, verify-card-front-layout.mjs, verify-card-front-fit.py")
+
+Rel(routeState, previewLoader, "Chooses what to load")
+Rel(previewLoader, hydrator, "Hands loaded iframe documents to")
+Rel(hydrator, editLayer, "Supplies detected groups and baseline values to")
+Rel(editLayer, stateSnapshot, "Updates")
+Rel(previewLoader, router, "Requests selected card routes and assets", "HTTP")
+Rel(router, manifestBuilder, "Uses")
+Rel(router, cardDocumentServer, "Uses")
+Rel(router, staticFileServer, "Uses")
+Rel(manifestBuilder, cardFiles, "Reads")
+Rel(cardDocumentServer, cardFiles, "Reads HTML from")
+Rel(staticFileServer, cardFiles, "Reads CSS/images/assets from")
+Rel(qaScripts, router, "Exercises routes through", "HTTP")
+Rel(qaScripts, cardFiles, "Validates rendered or local files from")
+
+SHOW_LEGEND()
+@enduml
