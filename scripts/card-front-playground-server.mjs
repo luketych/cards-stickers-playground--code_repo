@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +7,13 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const SCRIPTS_DIR = path.dirname(__filename);
 const REPO_DIR = path.resolve(SCRIPTS_DIR, '..');
-const CARDS_DIR = path.join(REPO_DIR, 'cards');
+const WORKSPACE_DIR = path.resolve(REPO_DIR, '..');
+const CARD_DIR_CANDIDATES = [
+  process.env.CARDS_DIR?.trim() ? path.resolve(process.env.CARDS_DIR.trim()) : null,
+  path.join(REPO_DIR, 'cards'),
+  path.join(WORKSPACE_DIR, 'main_repo', 'cards'),
+].filter(Boolean);
+const CARDS_DIR = CARD_DIR_CANDIDATES.find(candidate => existsSync(candidate)) || CARD_DIR_CANDIDATES[0];
 const PORT = Number(process.env.PORT || 4321);
 
 const MIME_TYPES = {
@@ -23,6 +30,16 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
 };
+
+function assertCardsDirExists() {
+  if (existsSync(CARDS_DIR)) return;
+
+  const tried = CARD_DIR_CANDIDATES.map(candidate => `- ${candidate}`).join('\n');
+  throw new Error(
+    `Could not find a cards directory. Checked:\n${tried}\n\n` +
+    'If your cards repo lives elsewhere, start the server with CARDS_DIR=/absolute/path/to/main_repo/cards.'
+  );
+}
 
 function titleizeSlug(slug) {
   const parts = slug.split('-').filter(Boolean);
@@ -45,6 +62,7 @@ function decodeHtmlEntities(input) {
 }
 
 async function buildManifest() {
+  assertCardsDirExists();
   const entries = await readdir(CARDS_DIR, { withFileTypes: true });
   const cards = [];
 
@@ -201,6 +219,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`Card playground server running at http://localhost:${PORT}`);
+  console.log(`Cards dir: ${CARDS_DIR}`);
   console.log(`Playground: http://localhost:${PORT}/inferior-medial-scapula-hotspot`);
   console.log(`Front card: http://localhost:${PORT}/inferior-medial-scapula-hotspot/front`);
   console.log(`Back card: http://localhost:${PORT}/inferior-medial-scapula-hotspot/back`);

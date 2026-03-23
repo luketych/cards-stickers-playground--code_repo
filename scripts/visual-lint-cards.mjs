@@ -84,7 +84,7 @@ function parseArgs(argv) {
 }
 
 function printHelp() {
-  console.log(`Usage: node ./repo/scripts/visual-lint-cards.mjs [options]
+  console.log(`Usage: node ./scripts/visual-lint-cards.mjs [options]
 
 Options:
   --card <slug>             Lint only one card. May be repeated.
@@ -100,6 +100,8 @@ Options:
 Notes:
 - Runs Playwright in headless mode.
 - If the local card server is not running, this script starts it automatically.
+- The server auto-detects ../main_repo/cards in the split workspace layout.
+- If your cards live elsewhere, set CARDS_DIR=/absolute/path/to/main_repo/cards.
 `);
 }
 

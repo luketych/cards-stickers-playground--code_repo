@@ -11,7 +11,7 @@ Person(author, "Card author", "Designs, tunes, previews, and prints cards locall
 System_Ext(browser, "Web browser", "Hosts the playground UI and card previews")
 System_Ext(chromium, "Playwright / Chromium", "Used by smoke tests and visual lint scripts")
 
-System_Boundary(repo, "cards-stickers-playground repo") {
+System_Boundary(repo, "cards-stickers-playground workspace") {
   System(playground, "Cards playground system", "Local authoring and preview environment for poker-sized card fronts and backs")
 }
 
@@ -30,11 +30,11 @@ Person(author2, "Card author")
 System_Ext(browser2, "Web browser", "Runs the playground UI")
 System_Ext(playwright2, "Playwright / Chromium", "Runs smoke tests and visual linting")
 
-System_Boundary(repo2, "cards-stickers-playground repo") {
-  Container(server, "Local card server", "Node.js", "scripts/card-front-playground-server.mjs. Scans cards, builds a manifest, serves playground routes, card HTML, and static assets.")
-  Container(ui, "Playground UI", "HTML / CSS / JavaScript", "scripts/card-front-playground.html + card-front-playground.js + card-front-playground.css. Lets authors select cards, preview front/back, enter print mode, edit live controls, and inspect JSON state.")
-  ContainerDb(cards, "Card source files", "HTML / CSS / images", "cards/<slug>/card-front.html, card-back.html, card CSS, images, SVGs")
-  Container(qa, "Automation and verification scripts", "Node.js + Playwright + Python", "Smoke tests, layout checks, and visual linting in scripts/*.mjs and scripts/verify-card-front-fit.py")
+System_Boundary(repo2, "cards-stickers-playground workspace") {
+  Container(server, "Local card server", "Node.js", "code_repo/scripts/card-front-playground-server.mjs. Scans ../main_repo/cards, builds a manifest, serves playground routes, card HTML, and static assets.")
+  Container(ui, "Playground UI", "HTML / CSS / JavaScript", "code_repo/scripts/card-front-playground.html + card-front-playground.js + card-front-playground.css. Lets authors select cards, preview front/back, enter print mode, edit live controls, and inspect JSON state.")
+  ContainerDb(cards, "Card source files", "HTML / CSS / images", "../main_repo/cards/<slug>/card-front.html, card-back.html, card CSS, images, SVGs")
+  Container(qa, "Automation and verification scripts", "Node.js + Playwright + Python", "Smoke tests, layout checks, and visual linting in code_repo/scripts/*.mjs and code_repo/scripts/verify-card-front-fit.py")
 }
 
 Rel(author2, browser2, "Uses")
@@ -62,13 +62,13 @@ Container_Boundary(ui_boundary, "Playground UI") {
 
 Container_Boundary(server_boundary, "Local card server") {
   Component(router, "HTTP router", "card-front-playground-server.mjs", "Handles /, /api/cards, /<slug>, /<slug>/front, /<slug>/back, and /cards/* routes.")
-  Component(manifestBuilder, "Manifest builder", "buildManifest()", "Scans cards/ for directories with card-front.html and/or card-back.html and derives labels from the card title markup.")
+  Component(manifestBuilder, "Manifest builder", "buildManifest()", "Scans ../main_repo/cards/ for directories with card-front.html and/or card-back.html and derives labels from the card title markup.")
   Component(cardDocumentServer, "Card document server", "sendCardDocument()", "Serves card HTML and injects a <base href> so relative CSS and image assets resolve correctly.")
   Component(staticFileServer, "Static asset server", "sendFile() + safeJoin()", "Serves JS, CSS, images, SVGs, and other card assets while preventing invalid path traversal.")
 }
 
-ContainerDb(cardFiles, "Card source files", "cards/<slug>/...")
-Container(qaScripts, "Automation and verification scripts", "test-playground.mjs, test-image-controls.mjs, visual-lint-cards.mjs, verify-card-front-layout.mjs, verify-card-front-fit.py")
+ContainerDb(cardFiles, "Card source files", "../main_repo/cards/<slug>/...")
+Container(qaScripts, "Automation and verification scripts", "code_repo/scripts/test-playground.mjs, test-image-controls.mjs, visual-lint-cards.mjs, verify-card-front-layout.mjs, verify-card-front-fit.py")
 
 Rel(routeState, previewLoader, "Chooses what to load")
 Rel(previewLoader, hydrator, "Hands loaded iframe documents to")
